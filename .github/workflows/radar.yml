@@ -1,0 +1,42 @@
+name: Atualizar Radar de Im\u00f3veis
+
+on:
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-and-notify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar reposit\u00f3rio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar depend\u00eancias
+        run: npm install
+
+      - name: Rodar scrapers e notificar Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: npm start
+
+      - name: Salvar atualiza\u00e7\u00f5es no reposit\u00f3rio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/imoveis.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: atualiza imoveis.json"
+            git push
+          else
+            echo "Nenhuma altera\u00e7\u00e3o em docs/imoveis.json"
+          fi

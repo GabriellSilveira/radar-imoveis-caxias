@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar Im&oacute;veis &bull; Caxias do Sul</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1>Radar de Im&oacute;veis &bull; Caxias do Sul</h1>
+          <small id="resumo">Carregando...</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button onclick="exportarDados()">Exportar marca&ccedil;&otilde;es</button>
+        <button onclick="importarDados()">Importar</button>
+      </div>
+    </header>
+
+    <section class="controls-panel">
+      <div class="toolbar" id="statusFiltros">
+        <button class="pill-btn ativo" data-status="ativos">Ativos</button>
+        <button class="pill-btn" data-status="novos">Novos (48h)</button>
+        <button class="pill-btn" data-status="queda">Baixou pre&ccedil;o</button>
+        <button class="pill-btn" data-status="gostei">Gostei</button>
+        <button class="pill-btn" data-status="pensar">Pensar</button>
+        <button class="pill-btn" data-status="javi">J&aacute; vi</button>
+        <button class="pill-btn" data-status="naogostei">Descartados</button>
+      </div>
+
+      <div class="search-row">
+        <input type="search" id="busca" placeholder="Filtrar por bairro ou t&iacute;tulo..." />
+        <select id="filtroFonte">
+          <option value="">Todas as imobili&aacute;rias</option>
+          <option value="Bassanesi">Bassanesi</option>
+          <option value="Duo Im\u00f3veis">Duo Im&oacute;veis</option>
+          <option value="Grazziotin">Grazziotin</option>
+          <option value="Cr\u00e9dito Real">Cr&eacute;dito Real</option>
+        </select>
+        <select id="ordenacao">
+          <option value="recentes">Mais recentes primeiro</option>
+          <option value="menor_preco">Menor pre&ccedil;o</option>
+          <option value="maior_area">Maior &aacute;rea (m&sup2;)</option>
+          <option value="melhor_m2">Melhor R$/m&sup2;</option>
+        </select>
+      </div>
+    </section>
+
+    <main class="grid" id="grid"></main>
+  </div>
+
+  <script>
+    let imoveis = [];
+    let userState = JSON.parse(localStorage.getItem('radar_caxias_state') || '{}');
+    let filtroStatus = 'ativos';
+    const PLACEHOLDER_IMG = 'https://placehold.co/600x400/e2e8f0/64748b?text=Sem+Foto';
+
+    function salvarState() {
+      localStorage.setItem('radar_caxias_state', JSON.stringify(userState));
+    }
+
+    function setStatus(id, status) {
+      userState[id] = userState[id] || {};
+      userState[id].status = userState[id].status === status ? '' : status;
+      salvarState();
+      render();
+    }
+
+    function setNota(id, nota) {
+      userState[id] = userState[id] || {};
+      userState[id].nota = nota;
+      salvarState();
+    }
+
+    function ehNovo(iso) {
+      return (Date.now() - new Date(iso).getTime()) / 36e5 <= 48;
+    }
+
+    function exportarDados() {
+      const texto = JSON.stringify(userState);
+      if (navigator.clipboard) navigator.clipboard.writeText(texto);
+      prompt('Copie o codigo abaixo para enviar ou salvar backup:', texto);
+    }
+
+    function importarDados() {
+      const raw = prompt('Cole aqui o codigo de marcacoes exportado:');
+      if (!raw) return;
+      try {
+        userState = { ...userState, ...JSON.parse(raw) };
+        salvarState();
+        render();
+        alert('Marcacoes importadas com sucesso!');
+      } catch {
+        alert('Codigo invalido.');
+      }
+    }
+
+    function render() {
+      const busca = document.getElementById('busca').value.toLowerCase().trim();
+      const fonte = document.getElementById('filtroFonte').value;
+      const ordem = document.getElementById('ordenacao').value;
+
+      let lista = imoveis.filter(item => {
+        const st = userState[item.id]?.status || '';
+        if (filtroStatus === 'ativos' && st === 'naogostei') return false;
+        if (filtroStatus === 'novos' && (!ehNovo(item.encontradoEm) || st === 'naogostei')) return false;
+        if (filtroStatus === 'queda' && (!item.precoAnterior || st === 'naogostei')) return false;
+        if (['gostei', 'pensar', 'javi', 'naogostei'].includes(filtroStatus) && st !== filtroStatus) return false;
+
+        if (fonte && item.fonte !== fonte) return false;
+        if (busca && !`${item.titulo} ${item.bairro}`.toLowerCase().includes(busca)) return false;
+        return true;
+      });
+
+      lista.sort((a, b) => {
+        if (ordem === 'menor_preco') return a.preco - b.preco;
+        if (ordem === 'maior_area') return b.area - a.area;
+        if (ordem === 'melhor_m2') return (a.preco / a.area) - (b.preco / b.area);
+        return new Date(b.encontradoEm) - new Date(a.encontradoEm);
+      });
+
+      document.getElementById('resumo').innerHTML = `${lista.length} im&oacute;veis mostrados de ${imoveis.length} encontrados`;
+
+      const grid = document.getElementById('grid');
+      grid.innerHTML = lista.map(item => {
+        const st = userState[item.id]?.status || '';
+        const nota = (userState[item.id]?.nota || '').replace(/"/g, '&quot;');
+        const valorM2 = item.area > 0 ? Math.round(item.preco / item.area) : 0;
+
+        return `
+          <article class="card ${st === 'naogostei' ? 'descartado' : ''}">
+            <div class="thumb-wrap">
+              <div class="badges">
+                <div class="badges-left">
+                  ${ehNovo(item.encontradoEm) ? '<span class="badge b-novo">NOVO</span>' : ''}
+                  ${item.precoAnterior ? `<span class="badge b-queda">-R$ ${(item.precoAnterior - item.preco).toLocaleString('pt-BR')}</span>` : ''}
+                </div>
+                <span class="badge b-fonte">${item.fonte}</span>
+              </div>
+              <img class="thumb" src="${item.imagem || PLACEHOLDER_IMG}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}'" loading="lazy" alt="" />
+            </div>
+
+            <div class="info">
+              <div class="preco-row">
+                <div class="preco-grupo">
+                  <span class="preco">R$ ${item.preco.toLocaleString('pt-BR')}</span>
+                  ${item.precoAnterior ? `<span class="preco-ant">R$ ${item.precoAnterior.toLocaleString('pt-BR')}</span>` : ''}
+                </div>
+                ${valorM2 > 0 ? `<span class="m2-pill">R$ ${valorM2.toLocaleString('pt-BR')}/m&sup2;</span>` : ''}
+              </div>
+
+              <h2 class="titulo-imovel">${item.titulo}</h2>
+
+              <div class="bairro-tag">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>${item.bairro}</span>
+              </div>
+
+              <div class="specs">
+                <span class="spec-item">${item.area} m&sup2;</span>
+                <span>&bull;</span>
+                <span class="spec-item">${item.quartos} quartos</span>
+              </div>
+
+              <input class="nota" type="text" value="${nota}" placeholder="Anota&ccedil;&atilde;o (condom&iacute;nio, visita...)" onchange="setNota('${item.id}', this.value)" />
+
+              <div class="acoes">
+                <button class="${st === 'gostei' ? 'sel-gostei' : ''}" onclick="setStatus('${item.id}', 'gostei')">Gostei</button>
+                <button class="${st === 'pensar' ? 'sel-pensar' : ''}" onclick="setStatus('${item.id}', 'pensar')">Pensar</button>
+                <button class="${st === 'javi' ? 'sel-javi' : ''}" onclick="setStatus('${item.id}', 'javi')">J&aacute; vi</button>
+                <button class="${st === 'naogostei' ? 'sel-naogostei' : ''}" onclick="setStatus('${item.id}', 'naogostei')">N&atilde;o gostei</button>
+              </div>
+
+              <a class="link-btn" href="${item.url}" target="_blank" rel="noopener">Ver an&uacute;ncio no site &nearr;</a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('#statusFiltros button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#statusFiltros button').forEach(b => b.classList.remove('ativo'));
+        btn.classList.add('ativo');
+        filtroStatus = btn.dataset.status;
+        render();
+      });
+    });
+
+    ['busca', 'filtroFonte', 'ordenacao'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+    });
+
+    fetch('./imoveis.json?v=' + Date.now())
+      .then(r => r.json())
+      .then(data => { imoveis = data; render(); })
+      .catch(() => { document.getElementById('resumo').innerText = 'Rode "npm start" primeiro para gerar o imoveis.json'; });
+  </script>
+</body>
+</html>
