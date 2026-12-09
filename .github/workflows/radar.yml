@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '0 */4 * * *'
   workflow_dispatch:
+    inputs:
+      testar_webhook:
+        description: 'Enviar uma mensagem de teste ao Discord'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -27,6 +33,7 @@ jobs:
       - name: Rodar scrapers e notificar Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_TEST_MESSAGE: ${{ inputs.testar_webhook }}
         run: npm start
 
       - name: Salvar atualizações no repositório

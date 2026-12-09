@@ -54,6 +54,18 @@ async function notificarDiscord(novos = [], quedas = []) {
     ...quedas.map(item => montarEmbed(item, 'queda'))
   ];
 
+  if (process.env.DISCORD_TEST_MESSAGE === 'true') {
+    embeds.unshift({
+      title: 'Radar Imóveis Caxias: teste do webhook',
+      description: 'Esta é uma mensagem de teste enviada pelo GitHub Actions.',
+      color: 0x2563eb,
+      footer: {
+        text: 'Fonte: GitHub Actions'
+      },
+      timestamp: new Date().toISOString()
+    });
+  }
+
   if (embeds.length === 0) return;
 
   for (let i = 0; i < embeds.length; i += 10) {
