@@ -25,7 +25,8 @@
         </div>
       </div>
       <div class="header-actions">
-        <button onclick="exportarDados()">Exportar marca&ccedil;&otilde;es</button>
+        <button id="btnSync" onclick="sincronizarNuvem(true)" title="Atualizar marca&ccedil;&otilde;es da nuvem">&#9729; Sincronizando...</button>
+        <button onclick="exportarDados()">Exportar</button>
         <button onclick="importarDados()">Importar</button>
       </div>
     </header>
@@ -44,24 +45,24 @@
       <div class="search-row">
         <input type="search" id="busca" placeholder="Filtrar por bairro ou t&iacute;tulo..." />
         <select id="filtroFonte">
-          <option value="">Todas as imobiliárias</option>
+          <option value="">Todas as imobili&aacute;rias</option>
           <option value="Bassanesi">Bassanesi</option>
-          <option value="Duo Imóveis">Duo Imóveis</option>
+          <option value="Duo Im\u00f3veis">Duo Im&oacute;veis</option>
           <option value="Grazziotin">Grazziotin</option>
-          <option value="Nichele Imóveis">Nichele Imóveis</option>
-          <option value="Crédito Real">Crédito Real</option>
-          <option value="BT Imóveis">BT Imóveis</option>
+          <option value="Nichele Im\u00f3veis">Nichele Im&oacute;veis</option>
+          <option value="Cr\u00e9dito Real">Cr&eacute;dito Real</option>
+          <option value="BT Im\u00f3veis">BT Im&oacute;veis</option>
         </select>
         <select id="filtroTipo">
           <option value="">Todos os tipos</option>
-          <option value="casa">Casa</option>
           <option value="apartamento">Apartamento</option>
+          <option value="casa">Casa / Sobrado</option>
           <option value="outros">Outros</option>
         </select>
         <select id="ordenacao">
-          <option value="recentes">Mais recentes primeiro</option>
-          <option value="menor_preco">Menor preço</option>
-          <option value="maior_area">Maior Área (m&sup2;)</option>
+          <option value="recentes">Mais recentes</option>
+          <option value="menor_preco">Menor pre&ccedil;o</option>
+          <option value="maior_area">Maior &Aacute;rea (m&sup2;)</option>
           <option value="melhor_m2">Melhor R$/m&sup2;</option>
         </select>
       </div>
@@ -70,31 +71,139 @@
     <main class="grid" id="grid"></main>
 
     <footer class="site-footer">
-      Projeto de teste e estudo para fins educativos, sem fins lucrativos. Os dados exibidos são coletados de fontes públicas e não representam garantia de disponibilidade, preço ou oferta.
+      Projeto de teste e estudo para fins educativos, sem fins lucrativos. Os dados exibidos s&atilde;o coletados de fontes p&uacute;blicas e n&atilde;o representam garantia de disponibilidade, pre&ccedil;o ou oferta.
     </footer>
   </div>
 
   <script>
-    let imoveis = [];
-    let userState = JSON.parse(localStorage.getItem('radar_caxias_state') || '{}');
-    let filtroStatus = 'ativos';
+    const FIREBASE_BASE = 'https://radar-imoveis-caxias-default-rtdb.firebaseio.com/marcacoes';
+    const STORAGE_KEY = 'radar_caxias_state';
     const PLACEHOLDER_IMG = 'https://placehold.co/600x400/e2e8f0/64748b?text=Sem+Foto';
 
-    function salvarState() {
-      localStorage.setItem('radar_caxias_state', JSON.stringify(userState));
+    let imoveis = [];
+    let userState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let filtroStatus = 'ativos';
+    let salvandoAgora = false;
+
+    function toFbKey(id) {
+      return encodeURIComponent(String(id)).replace(/\u005c./g, '%2E');
+    }
+
+    function fromFbKey(key) {
+      try {
+        return decodeURIComponent(key);
+      } catch {
+        return key;
+      }
+    }
+
+    function atualizarBadgeSync(texto) {
+      const btn = document.getElementById('btnSync');
+      if (btn) btn.innerHTML = texto;
+    }
+
+    function salvarLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+    }
+
+    async function salvarItemNuvem(id) {
+      salvarLocal();
+      salvandoAgora = true;
+      atualizarBadgeSync('&#9729; Salvando...');
+
+      const dados = userState[id] || {};
+      const temDados = Boolean(dados.status || (dados.nota && dados.nota.trim()));
+      const url = `${FIREBASE_BASE}/${toFbKey(id)}.json`;
+
+      try {
+        const res = await fetch(url, {
+          method: temDados ? 'PATCH' : 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: temDados
+            ? JSON.stringify({
+                status: dados.status || '',
+                nota: dados.nota || '',
+                updatedAt: Date.now()
+              })
+            : undefined
+        });
+
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        atualizarBadgeSync('&#9729; Sincronizado');
+      } catch (err) {
+        console.error('Erro ao salvar no Firebase:', err);
+        atualizarBadgeSync('&#9888; Salvo s&oacute; local');
+      } finally {
+        salvandoAgora = false;
+      }
+    }
+
+    async function sincronizarNuvem(forcarFeedback = false) {
+      if (salvandoAgora) return;
+      if (forcarFeedback) atualizarBadgeSync('&#9729; Atualizando...');
+
+      try {
+        const res = await fetch(`${FIREBASE_BASE}.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remotoRaw = (await res.json()) || {};
+
+        const remoto = {};
+        for (const [k, v] of Object.entries(remotoRaw)) {
+          if (v && typeof v === 'object') {
+            remoto[fromFbKey(k)] = {
+              status: v.status || '',
+              nota: v.nota || '',
+              updatedAt: v.updatedAt || 0
+            };
+          }
+        }
+
+        // Migra marca\u00e7\u00f5es antigas que s\u00f3 existiam no localStorage para a nuvem
+        const pendentesUpload = {};
+        for (const [id, localItem] of Object.entries(userState)) {
+          if (!remoto[id] && (localItem?.status || localItem?.nota)) {
+            remoto[id] = {
+              status: localItem.status || '',
+              nota: localItem.nota || '',
+              updatedAt: Date.now()
+            };
+            pendentesUpload[toFbKey(id)] = remoto[id];
+          }
+        }
+
+        if (Object.keys(pendentesUpload).length > 0) {
+          await fetch(`${FIREBASE_BASE}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pendentesUpload)
+          });
+        }
+
+        userState = remoto;
+        salvarLocal();
+        atualizarBadgeSync('&#9729; Sincronizado');
+
+        // N\u00e3o re-renderiza se o usu\u00e1rio estiver digitando uma anota\u00e7\u00e3o no momento
+        if (!document.activeElement || !document.activeElement.classList.contains('nota')) {
+          render();
+        }
+      } catch (err) {
+        console.error('Erro ao buscar do Firebase:', err);
+        atualizarBadgeSync('&#9888; Modo offline');
+      }
     }
 
     function setStatus(id, status) {
       userState[id] = userState[id] || {};
       userState[id].status = userState[id].status === status ? '' : status;
-      salvarState();
       render();
+      salvarItemNuvem(id);
     }
 
     function setNota(id, nota) {
       userState[id] = userState[id] || {};
       userState[id].nota = nota;
-      salvarState();
+      salvarItemNuvem(id);
     }
 
     function ehNovo(iso) {
@@ -107,14 +216,31 @@
       prompt('Copie o codigo abaixo para enviar ou salvar backup:', texto);
     }
 
-    function importarDados() {
+    async function importarDados() {
       const raw = prompt('Cole aqui o codigo de marcacoes exportado:');
       if (!raw) return;
       try {
-        userState = { ...userState, ...JSON.parse(raw) };
-        salvarState();
+        const importado = JSON.parse(raw);
+        userState = { ...userState, ...importado };
+        salvarLocal();
         render();
-        alert('Marcacoes importadas com sucesso!');
+
+        const patchPayload = {};
+        for (const [id, val] of Object.entries(importado)) {
+          patchPayload[toFbKey(id)] = {
+            status: val?.status || '',
+            nota: val?.nota || '',
+            updatedAt: Date.now()
+          };
+        }
+
+        await fetch(`${FIREBASE_BASE}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patchPayload)
+        });
+        atualizarBadgeSync('&#9729; Sincronizado');
+        alert('Marcacoes importadas e sincronizadas com sucesso!');
       } catch {
         alert('Codigo invalido.');
       }
@@ -133,14 +259,14 @@
         if (filtroStatus === 'queda' && (!item.precoAnterior || st === 'naogostei')) return false;
         if (['gostei', 'pensar', 'javi', 'naogostei'].includes(filtroStatus) && st !== filtroStatus) return false;
 
-        if (fonte && item.fonte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() !== fonte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()) return false;
+        if (fonte && item.fonte.normalize('NFD').replace(/\u005cp{M}/gu, '').toLowerCase() !== fonte.normalize('NFD').replace(/\u005cp{M}/gu, '').toLowerCase()) return false;
 
         const textoTipo = `${item.titulo || ''} ${item.bairro || ''}`
           .normalize('NFD')
-          .replace(/\p{M}/gu, '')
+          .replace(/\u005cp{M}/gu, '')
           .toLowerCase();
-        const ehCasa = /(^|\b)(casa|sobrado)(\b|$)/.test(textoTipo);
-        const ehApartamento = /(^|\b)(apartamento|apto|garden)(\b|$)/.test(textoTipo);
+        const ehCasa = /(^|\u005cb)(casa|sobrado)(\u005cb|$)/.test(textoTipo);
+        const ehApartamento = /(^|\u005cb)(apartamento|apto|garden)(\u005cb|$)/.test(textoTipo);
         if (tipo === 'casa' && !ehCasa) return false;
         if (tipo === 'apartamento' && !ehApartamento) return false;
         if (tipo === 'outros' && (ehCasa || ehApartamento)) return false;
@@ -181,15 +307,14 @@
               <div class="preco-row">
                 <div class="preco-grupo">
                   <span class="preco">R$ ${item.preco.toLocaleString('pt-BR')}</span>
-                  ${item.precoAnterior ? `<span class="preco-ant">R$ ${item.precoAnterior.toLocaleString('pt-BR')}</span>` : ''}
+                  ${valorM2 > 0 ? `<span class="valor-m2">R$ ${valorM2.toLocaleString('pt-BR')}/m&sup2;</span>` : ''}
                 </div>
-                ${valorM2 > 0 ? `<span class="m2-pill">R$ ${valorM2.toLocaleString('pt-BR')}/m&sup2;</span>` : ''}
               </div>
 
-              <h2 class="titulo-imovel">${item.titulo}</h2>
+              <h2 class="titulo">${item.titulo}</h2>
 
-              <div class="bairro-tag">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <div class="local">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
@@ -231,10 +356,29 @@
       document.getElementById(id).addEventListener('input', render);
     });
 
-    fetch('./imoveis.json?v=' + Date.now())
-      .then(r => r.json())
-      .then(data => { imoveis = data; render(); })
-      .catch(() => { document.getElementById('resumo').innerText = 'Rode "npm start" primeiro para gerar o imoveis.json'; });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        sincronizarNuvem();
+      }
+    });
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        sincronizarNuvem();
+      }
+    }, 25000);
+
+    Promise.all([
+      fetch('./imoveis.json?v=' + Date.now()).then(r => r.json()),
+      sincronizarNuvem()
+    ])
+      .then(([data]) => {
+        imoveis = data;
+        render();
+      })
+      .catch(() => {
+        document.getElementById('resumo').innerText = 'Rode "npm start" primeiro para gerar o imoveis.json';
+      });
   </script>
 </body>
 </html>
