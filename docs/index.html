@@ -52,6 +52,12 @@
           <option value="Crédito Real">Crédito Real</option>
           <option value="BT Imóveis">BT Imóveis</option>
         </select>
+        <select id="filtroTipo">
+          <option value="">Todos os tipos</option>
+          <option value="casa">Casa</option>
+          <option value="apartamento">Apartamento</option>
+          <option value="outros">Outros</option>
+        </select>
         <select id="ordenacao">
           <option value="recentes">Mais recentes primeiro</option>
           <option value="menor_preco">Menor preço</option>
@@ -117,6 +123,7 @@
     function render() {
       const busca = document.getElementById('busca').value.toLowerCase().trim();
       const fonte = document.getElementById('filtroFonte').value;
+      const tipo = document.getElementById('filtroTipo').value;
       const ordem = document.getElementById('ordenacao').value;
 
       let lista = imoveis.filter(item => {
@@ -127,6 +134,17 @@
         if (['gostei', 'pensar', 'javi', 'naogostei'].includes(filtroStatus) && st !== filtroStatus) return false;
 
         if (fonte && item.fonte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() !== fonte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()) return false;
+
+        const textoTipo = `${item.titulo || ''} ${item.bairro || ''}`
+          .normalize('NFD')
+          .replace(/\p{M}/gu, '')
+          .toLowerCase();
+        const ehCasa = /(^|\b)(casa|sobrado)(\b|$)/.test(textoTipo);
+        const ehApartamento = /(^|\b)(apartamento|apto|garden)(\b|$)/.test(textoTipo);
+        if (tipo === 'casa' && !ehCasa) return false;
+        if (tipo === 'apartamento' && !ehApartamento) return false;
+        if (tipo === 'outros' && (ehCasa || ehApartamento)) return false;
+
         if (busca && !`${item.titulo} ${item.bairro}`.toLowerCase().includes(busca)) return false;
         return true;
       });
@@ -209,7 +227,7 @@
       });
     });
 
-    ['busca', 'filtroFonte', 'ordenacao'].forEach(id => {
+    ['busca', 'filtroFonte', 'filtroTipo', 'ordenacao'].forEach(id => {
       document.getElementById(id).addEventListener('input', render);
     });
 
