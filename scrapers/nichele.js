@@ -79,7 +79,7 @@ module.exports = async function scrapeNichele() {
 
       const edificio = item.EDIFICIO ? String(item.EDIFICIO).trim() : '';
       const tituloBase = edificio || `${tipo} - ${bairro}`;
-      const titulo = `${tituloBase} (C\u00f3d. ${codigo})`.slice(0, 95);
+      const titulo = `${tituloBase} (Cód. ${codigo})`.slice(0, 95);
 
       todos.push({
         fonte: 'Nichele Imoveis',

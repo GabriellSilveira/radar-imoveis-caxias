@@ -6,6 +6,7 @@ const scrapeBassanesi = require('./scrapers/bassanesi');
 const scrapeDuo = require('./scrapers/duo');
 const scrapeGrazziotin = require('./scrapers/grazziotin');
 const scrapeNichele = require('./scrapers/nichele');
+const scrapeBtImoveis = require('./scrapers/btimoveis');
 const { notificarDiscord } = require('./discord');
 
 const DB_PATH = path.join(__dirname, 'docs', 'imoveis.json');
@@ -81,7 +82,8 @@ async function main() {
     { nome: 'Bassanesi', fn: scrapeBassanesi },
     { nome: 'Duo Imóveis', fn: scrapeDuo },
     { nome: 'Grazziotin', fn: scrapeGrazziotin },
-    { nome: 'Nichele Imóveis', fn: scrapeNichele }
+    { nome: 'Nichele Imóveis', fn: scrapeNichele },
+    { nome: 'BT Imóveis', fn: scrapeBtImoveis }
   ];
 
   const resultados = await Promise.allSettled(fontes.map(f => f.fn()));
