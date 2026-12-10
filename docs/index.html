@@ -47,11 +47,11 @@
         <select id="filtroFonte">
           <option value="">Todas as imobili&aacute;rias</option>
           <option value="Bassanesi">Bassanesi</option>
-          <option value="Duo Im\u00f3veis">Duo Im&oacute;veis</option>
+          <option value="Duo Imóveis">Duo Im&oacute;veis</option>
           <option value="Grazziotin">Grazziotin</option>
-          <option value="Nichele Im\u00f3veis">Nichele Im&oacute;veis</option>
-          <option value="Cr\u00e9dito Real">Cr&eacute;dito Real</option>
-          <option value="BT Im\u00f3veis">BT Im&oacute;veis</option>
+          <option value="Nichele Imóveis">Nichele Im&oacute;veis</option>
+          <option value="Crédito Real">Cr&eacute;dito Real</option>
+          <option value="BT Imóveis">BT Im&oacute;veis</option>
         </select>
         <select id="filtroTipo">
           <option value="">Todos os tipos</option>
@@ -86,7 +86,7 @@
     let salvandoAgora = false;
 
     function toFbKey(id) {
-      return encodeURIComponent(String(id)).replace(/\u005c./g, '%2E');
+      return encodeURIComponent(String(id)).replace(/\./g, '%2E');
     }
 
     function fromFbKey(key) {
@@ -158,7 +158,7 @@
           }
         }
 
-        // Migra marca\u00e7\u00f5es antigas que s\u00f3 existiam no localStorage para a nuvem
+        // Migra marcações antigas que só existiam no localStorage para a nuvem
         const pendentesUpload = {};
         for (const [id, localItem] of Object.entries(userState)) {
           if (!remoto[id] && (localItem?.status || localItem?.nota)) {
@@ -183,7 +183,7 @@
         salvarLocal();
         atualizarBadgeSync('&#9729; Sincronizado');
 
-        // N\u00e3o re-renderiza se o usu\u00e1rio estiver digitando uma anota\u00e7\u00e3o no momento
+        // Não re-renderiza se o usuário estiver digitando uma anotação no momento
         if (!document.activeElement || !document.activeElement.classList.contains('nota')) {
           render();
         }
@@ -259,14 +259,14 @@
         if (filtroStatus === 'queda' && (!item.precoAnterior || st === 'naogostei')) return false;
         if (['gostei', 'pensar', 'javi', 'naogostei'].includes(filtroStatus) && st !== filtroStatus) return false;
 
-        if (fonte && item.fonte.normalize('NFD').replace(/\u005cp{M}/gu, '').toLowerCase() !== fonte.normalize('NFD').replace(/\u005cp{M}/gu, '').toLowerCase()) return false;
+        if (fonte && item.fonte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() !== fonte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()) return false;
 
         const textoTipo = `${item.titulo || ''} ${item.bairro || ''}`
           .normalize('NFD')
-          .replace(/\u005cp{M}/gu, '')
+          .replace(/\p{M}/gu, '')
           .toLowerCase();
-        const ehCasa = /(^|\u005cb)(casa|sobrado)(\u005cb|$)/.test(textoTipo);
-        const ehApartamento = /(^|\u005cb)(apartamento|apto|garden)(\u005cb|$)/.test(textoTipo);
+        const ehCasa = /(^|\b)(casa|sobrado)(\b|$)/.test(textoTipo);
+        const ehApartamento = /(^|\b)(apartamento|apto|garden)(\b|$)/.test(textoTipo);
         if (tipo === 'casa' && !ehCasa) return false;
         if (tipo === 'apartamento' && !ehApartamento) return false;
         if (tipo === 'outros' && (ehCasa || ehApartamento)) return false;
