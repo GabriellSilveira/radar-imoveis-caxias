@@ -1,5 +1,18 @@
 [
   {
+    "id": "13ee4a9d4cc6",
+    "fonte": "Nichele Imoveis",
+    "url": "https://www.nicheleimoveis.com.br/venda/casa/caxias-do-sul/pio-x/23994",
+    "titulo": "Casa - Pio X (Cód. 23994)",
+    "bairro": "Pio X",
+    "preco": 335000,
+    "precoAnterior": null,
+    "area": 165,
+    "quartos": 3,
+    "imagem": "https://www.nicheleimoveis.com.br/api/fotos/card/23994_423808.webp",
+    "encontradoEm": "2026-12-16T20:41:32.432Z"
+  },
+  {
     "id": "cc91c075540a",
     "fonte": "BT Imóveis",
     "url": "https://www.btimoveis.com/imovel/casa-com-3-quartos-a-venda-e-4-vagas-bairro-sao-jose-em-caxias-do-sul/2857",
