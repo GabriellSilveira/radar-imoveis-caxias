@@ -1,5 +1,31 @@
 [
   {
+    "id": "4623791f8d97",
+    "fonte": "Bassanesi",
+    "url": "https://www.bassanesi.com.br/imovel/37174/apartamento-para-comprar-com-76m-3-dormitorios-petropolis-em-caxias-do-sul",
+    "titulo": "Apartamento Petrópolis",
+    "bairro": "Apartamento Para Comprar Com 76m 3 Dormitorios Petropolis Em Caxias Do Sul",
+    "preco": 240000,
+    "precoAnterior": null,
+    "area": 76,
+    "quartos": 3,
+    "imagem": "https://www.bassanesi.com.br/fotos/350x250/YUhSMGNITTZMeTkzZDNjdVltRnpjMkZ1WlhOcExtTnZiUzVpY2k5MmFXRnpkeTltYjNSdmN5OHpOekUzTkY4MU9UUTVNVFl1YW5Cbg==.webp",
+    "encontradoEm": "2026-12-18T23:17:32.750Z"
+  },
+  {
+    "id": "8863d9635996",
+    "fonte": "Duo Imóveis",
+    "url": "https://duoimoveis.imb.br/apartamento/caxias-do-sul/petropolis/9845",
+    "titulo": "Residencial Petrópolis",
+    "bairro": "Petrópolis",
+    "preco": 240000,
+    "precoAnterior": null,
+    "area": 76.42,
+    "quartos": 3,
+    "imagem": "https://api.duo.imb.br/duoimoveis-app/imagens/9845/residencial-petropolis-9845-1",
+    "encontradoEm": "2026-12-18T23:17:32.750Z"
+  },
+  {
     "id": "ba6cecb9f36f",
     "fonte": "Grazziotin",
     "url": "https://www.imobiliariagrazziotin.com.br/imovel/15190/comprar",
